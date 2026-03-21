@@ -68,7 +68,7 @@ const IntroRig = ({ controlsRef, maxRadius }) => {
   return null;
 };
 
-const Universe = () => {
+const Universe = ({ onStartScan }) => {
   const [username, setUsername] = useState(() => {
      const params = new URLSearchParams(window.location.search);
      return params.get('user') || null;
@@ -85,6 +85,7 @@ const Universe = () => {
           parsedName = parsedName.split('github.com/')[1].split('/')[0];
       }
       if (parsedName) {
+          if (onStartScan) onStartScan();
           setUsername(parsedName);
           const newUrl = new URL(window.location);
           newUrl.searchParams.set('user', parsedName);
@@ -168,6 +169,34 @@ const Universe = () => {
                   >
                       [ INITIATE SCAN ]
                   </button>
+
+                  <div style={{
+                      marginTop: '20px',
+                      paddingTop: '20px',
+                      borderTop: '1px solid rgba(136, 170, 221, 0.1)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                  }}>
+                      <div style={{ fontSize: '9px', fontWeight: 'bold', letterSpacing: '2px', color: '#fff', opacity: 0.8 }}>DEVELOPED_BY: CHARAN RAJ B</div>
+                      <a 
+                          href="https://www.linkedin.com/in/charan-raj-a315ab251/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                              fontSize: '9px',
+                              color: '#4cc9f0',
+                              textDecoration: 'none',
+                              letterSpacing: '1px',
+                              opacity: 0.6,
+                              transition: '0.3s'
+                          }}
+                          onMouseOver={(e) => { e.target.style.opacity = '1'; e.target.style.textDecoration = 'underline'; }}
+                          onMouseOut={(e) => { e.target.style.opacity = '0.6'; e.target.style.textDecoration = 'none'; }}
+                      >
+                          [ LINKEDIN ]
+                      </a>
+                  </div>
               </div>
           </div>
       );

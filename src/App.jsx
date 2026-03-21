@@ -5,17 +5,60 @@ import './index.css';
 function App() {
   const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef(null);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
-  const toggleMute = () => {
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
+  const startAudio = () => {
+    setHasInteracted(true);
+    if (audioRef.current && !isMuted) {
+      audioRef.current.play().catch(e => console.log("Audio play blocked until interaction."));
     }
   };
 
+  const toggleMute = () => {
+    if (audioRef.current) {
+      const newMuteState = !isMuted;
+      audioRef.current.muted = newMuteState;
+      if (!newMuteState) {
+        audioRef.current.play().catch(() => {});
+      }
+      setIsMuted(newMuteState);
+    }
+  };
+
+  const urlParams = new URL(window.location).searchParams;
+  const isDirectEntry = urlParams.has('user');
+
   return (
-    <div className="app-container">
-      <Universe />
+    <div className="app-container" onClick={startAudio}>
+      <Universe onStartScan={startAudio} />
+
+      {/* Global Interactive Audio Unlocker (For URL Entry Only) */}
+      {isDirectEntry && !hasInteracted && (
+          <div style={{
+              position: 'absolute',
+              top: 0, left: 0, width: '100%', height: '100%',
+              background: 'rgba(0,0,0,0.1)',
+              zIndex: 9999,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: 'pointer',
+              backdropFilter: 'blur(2px)'
+          }}>
+              <div style={{
+                  background: 'rgba(2, 6, 12, 0.9)',
+                  padding: '20px 40px',
+                  border: '1px solid rgba(136, 170, 221, 0.4)',
+                  color: '#4cc9f0',
+                  fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+                  fontSize: '12px',
+                  letterSpacing: '4px',
+                  textAlign: 'center',
+                  boxShadow: '0 0 50px rgba(0,0,0,0.5)',
+                  clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)'
+              }}>
+                 SYNC_AUDIO_LINK [ CLICK ANYWHERE ]
+              </div>
+          </div>
+      )}
 
       {/* Background Audio Engine */}
       <audio 
@@ -93,45 +136,6 @@ function App() {
           <p>F = G (m₁m₂) / r² | Real-time Git Journey</p>
         </footer>
 
-        {/* Top-Right Identity Badge */}
-        <div style={{
-          position: 'absolute',
-          top: '40px',
-          right: '40px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '20px',
-          pointerEvents: 'auto',
-          fontFamily: '"SF Mono", "Courier New", Courier, monospace',
-          userSelect: 'none'
-        }}>
-          <div style={{
-            fontSize: '11px',
-            fontWeight: 'bold',
-            letterSpacing: '3px',
-            color: '#fff'
-          }}>
-            CHARAN RAJ B
-          </div>
-          <div style={{ width: '1px', height: '12px', background: 'rgba(255,255,255,0.2)' }}></div>
-          <a
-            href="https://www.linkedin.com/in/charan-raj-a315ab251/"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              fontSize: '9px',
-              color: '#4cc9f0',
-              textDecoration: 'none',
-              letterSpacing: '2px',
-              opacity: 0.7,
-              transition: '0.3s'
-            }}
-            onMouseOver={(e) => { e.target.style.opacity = '1'; e.target.style.textDecoration = 'underline'; }}
-            onMouseOut={(e) => { e.target.style.opacity = '0.7'; e.target.style.textDecoration = 'none'; }}
-          >
-            [ VIEW_LINKEDIN ]
-          </a>
-        </div>
       </div>
     </div>
   );
