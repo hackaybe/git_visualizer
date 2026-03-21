@@ -25,8 +25,23 @@ function App() {
     }
   };
 
+  const [showShare, setShowShare] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const urlParams = new URL(window.location).searchParams;
+  const currentUser = urlParams.get('user');
   const isDirectEntry = urlParams.has('user');
+
+  const handleShare = () => {
+    const shareUrl = `https://gitspacevisualizer.vercel.app/?user=${currentUser}`;
+    navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setShowShare(true);
+    setTimeout(() => {
+      setCopied(false);
+      setShowShare(false);
+    }, 3000);
+  };
 
   return (
     <div className="app-container" onClick={startAudio}>
@@ -111,6 +126,117 @@ function App() {
             <span className="dot moon"></span> Contributor Moon
           </div>
         </div>
+
+        {/* Dynamic Operator Info (Top-Right) */}
+        {currentUser && (
+          <div style={{
+            position: 'absolute',
+            top: '40px',
+            right: '40px',
+            textAlign: 'right',
+            pointerEvents: 'auto',
+            fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+            userSelect: 'none',
+            zIndex: 100
+          }}>
+            <div style={{ fontSize: '10px', color: '#4cc9f0', letterSpacing: '2px', opacity: 0.6, marginBottom: '4px' }}>CURRENT_OPERATOR</div>
+            <div style={{ fontSize: '18px', fontWeight: 'bold', letterSpacing: '4px', color: '#fff', textTransform: 'uppercase' }}>{currentUser}</div>
+            
+            <div style={{ display: 'flex', gap: '15px', justifyContent: 'flex-end', marginTop: '10px' }}>
+              <a 
+                href={`https://github.com/${currentUser}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  fontSize: '9px',
+                  color: '#4cc9f0',
+                  textDecoration: 'none',
+                  letterSpacing: '2px',
+                  border: '1px solid rgba(76, 201, 240, 0.3)',
+                  padding: '4px 8px',
+                  transition: '0.2s'
+                }}
+                onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#fff'; }}
+                onMouseOut={(e) => { e.target.style.background = 'transparent'; e.target.style.color = '#4cc9f0'; }}
+              >
+                [ GITHUB_PROFILE ]
+              </a>
+              <button 
+                onClick={handleShare}
+                style={{
+                  fontSize: '9px',
+                  color: '#fff',
+                  background: 'rgba(76, 201, 240, 0.2)',
+                  border: '1px solid #4cc9f0',
+                  padding: '4px 12px',
+                  cursor: 'pointer',
+                  letterSpacing: '2px',
+                  transition: '0.2s',
+                  fontFamily: 'inherit'
+                }}
+                onMouseOver={(e) => { e.target.style.background = '#4cc9f0'; e.target.style.color = '#000'; }}
+                onMouseOut={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.2)'; e.target.style.color = '#fff'; }}
+              >
+                [ SHARE_LINK ]
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Share Success Overlay */}
+        {showShare && (
+          <div style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            background: 'rgba(2, 6, 12, 0.98)',
+            border: '2px solid #4cc9f0',
+            padding: '40px 60px',
+            zIndex: 10000,
+            textAlign: 'center',
+            backdropFilter: 'blur(15px)',
+            boxShadow: '0 0 150px rgba(76, 201, 240, 0.3)',
+            clipPath: 'polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px)',
+            pointerEvents: 'auto'
+          }}>
+            <div style={{ color: '#4cc9f0', fontSize: '10px', letterSpacing: '5px', marginBottom: '20px' }}>SYSTEM_DISPATCH_SUCCESS</div>
+            <div style={{ color: '#fff', fontSize: '16px', letterSpacing: '2px', fontWeight: 'bold' }}>LINK_ACQUIRED</div>
+            
+            <div style={{ 
+                marginTop: '25px', 
+                background: 'rgba(255,255,255,0.05)', 
+                padding: '12px 20px',
+                border: '1px dashed rgba(76, 201, 240, 0.4)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '15px'
+            }}>
+                <code style={{ color: 'rgba(76, 201, 240, 0.8)', fontSize: '11px', letterSpacing: '1px' }}>
+                    {`https://gitspacevisualizer.vercel.app/?user=${currentUser}`}
+                </code>
+                <button 
+                    onClick={() => {
+                        navigator.clipboard.writeText(`https://gitspacevisualizer.vercel.app/?user=${currentUser}`);
+                        setCopied(true);
+                    }}
+                    style={{
+                        background: '#4cc9f0',
+                        color: '#000',
+                        border: 'none',
+                        padding: '6px 12px',
+                        fontSize: '9px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        letterSpacing: '1px'
+                    }}
+                >
+                    {copied ? 'COPIED' : 'COPY'}
+                </button>
+            </div>
+            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '9px', marginTop: '15px', letterSpacing: '2px' }}>DISPATCH_TARGET: UNIVERSAL_ACCESS</div>
+          </div>
+        )}
 
         <footer>
           <div style={{ pointerEvents: 'auto', marginBottom: '8px' }}>
