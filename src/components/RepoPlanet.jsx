@@ -29,7 +29,8 @@ const RepoPlanet = ({ repo, onSelect }) => {
     return points;
   }, [radius]);
 
-  const planetSize = isNaN(mass) ? 0.5 : Math.max(0.5, mass * 0.15);
+  const targetSize = isNaN(mass) ? 0.8 : mass * 0.15;
+  const planetSize = Math.max(0.8, Math.min(targetSize, 4.0));
 
   return (
     <>

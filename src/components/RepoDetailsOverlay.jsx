@@ -2,12 +2,57 @@ import React, { useEffect, useState } from 'react';
 
 const RepoDetailsOverlay = ({ repo, onClose }) => {
   const [glitch, setGlitch] = useState(false);
+  const [realCommits, setRealCommits] = useState(null);
+  const [realBranches, setRealBranches] = useState(null);
+  const [loadingApi, setLoadingApi] = useState(false);
 
   useEffect(() => {
     if (!repo) return;
     setGlitch(true);
+    setRealCommits(repo.mainCommits);
+    setRealBranches(repo.branches);
     const t = setTimeout(() => setGlitch(false), 300);
     return () => clearTimeout(t);
+  }, [repo]);
+
+  useEffect(() => {
+    if (!repo || !repo.ownerLogin) return;
+
+    let isMounted = true;
+    const fetchRealData = async () => {
+        setLoadingApi(true);
+        try {
+            const commitRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/commits?per_page=1&sha=${repo.defaultBranch}`);
+            if (commitRes.ok && isMounted) {
+                const linkHeader = commitRes.headers.get('link');
+                if (linkHeader) {
+                    const match = linkHeader.match(/page=(\d+)>; rel="last"/);
+                    if (match) setRealCommits(parseInt(match[1]));
+                } else {
+                    const data = await commitRes.json();
+                    if (data.length > 0) setRealCommits(1);
+                    else setRealCommits(0);
+                }
+            }
+
+            const branchRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/branches?per_page=1`);
+            if (branchRes.ok && isMounted) {
+                const linkHeader = branchRes.headers.get('link');
+                if (linkHeader) {
+                    const match = linkHeader.match(/page=(\d+)>; rel="last"/);
+                    if (match) setRealBranches(parseInt(match[1]));
+                } else {
+                    const data = await branchRes.json();
+                    if (data.length > 0) setRealBranches(1);
+                }
+            }
+        } catch (e) {} finally {
+            if (isMounted) setLoadingApi(false);
+        }
+    };
+    fetchRealData();
+    
+    return () => { isMounted = false; };
   }, [repo]);
 
   if (!repo) return null;
@@ -161,7 +206,7 @@ const RepoDetailsOverlay = ({ repo, onClose }) => {
                         [TOTAL_COMMITS]
                     </div>
                     <div style={{ color: '#fff', fontSize: '20px', fontWeight: 'bold' }}>
-                        {repo.mainCommits || 120}
+                        {loadingApi ? <span style={{ opacity: 0.5, animation: 'blink 1s infinite' }}>[WAIT]</span> : realCommits}
                     </div>
                 </div>
 
@@ -188,7 +233,7 @@ const RepoDetailsOverlay = ({ repo, onClose }) => {
                         [BRANCHES]
                     </div>
                     <div style={{ color: '#fff', fontSize: '20px', fontWeight: 'bold' }}>
-                        {repo.branches !== undefined ? repo.branches : Math.floor(repo.mainCommits * 0.1) || 3}
+                        {loadingApi ? <span style={{ opacity: 0.5, animation: 'blink 1s infinite' }}>[WAIT]</span> : realBranches}
                     </div>
                 </div>
             </div>

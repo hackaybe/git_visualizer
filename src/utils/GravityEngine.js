@@ -14,11 +14,17 @@ export const calculateMass = (commits) => {
 };
 
 export const calculateOrbitRadius = (starMass, bodyMass, index, totalBodies) => {
+  const m = Number(bodyMass);
   const i = Number(index);
-  const baseRadius = 35;
-  const spacing = 18;
-  if (!isSafe(i)) return baseRadius + 30;
-  return baseRadius + (i * spacing) + (Math.random() * 5);
+  if (!isSafe(m)) return 30;
+  
+  const baseRadius = 25; 
+  
+  // Distance is directly mapped to the repository's Mass. Massive repos naturally push outward.
+  // We add a structural variance utilizing the index to prevent exact duplication of orbital rings.
+  const variance = (i % 7) * 2.5;
+  
+  return baseRadius + (m * 1.8) + variance + (Math.random() * 2.0);
 };
 
 export const calculateOrbitalVelocity = (centralMass, radius) => {

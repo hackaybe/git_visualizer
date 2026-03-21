@@ -1,6 +1,6 @@
-import React, { Suspense, useState, useRef } from 'react';
+import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Stars, PerspectiveCamera } from '@react-three/drei';
+import { OrbitControls, Stars, PerspectiveCamera, Text } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useUniverseData } from '../hooks/useUniverseData';
@@ -35,65 +35,275 @@ const CameraController = ({ selectedRepo, controlsRef }) => {
   return null;
 };
 
+const IntroRig = ({ controlsRef, maxRadius }) => {
+  const [canStart, setCanStart] = useState(false);
+  const introFinished = useRef(false);
+  const initialized = useRef(false);
+
+  useFrame((state) => {
+    // 1. Await OrbitControls native mounting frame
+    if (!initialized.current && controlsRef.current) {
+        const startY = (maxRadius || 275) + 800; 
+        const startZ = (maxRadius || 275) + 1500; 
+        controlsRef.current.object.position.set(0, startY, startZ);
+        controlsRef.current.target.set(0, 0, 0);
+        controlsRef.current.update();
+        
+        initialized.current = true;
+        setTimeout(() => setCanStart(true), 400);
+        return;
+    }
+
+    // 2. Execute cinematic lerp once unlocked
+    if (canStart && !introFinished.current && controlsRef.current) {
+        state.camera.position.lerp(new THREE.Vector3(0, 40, 80), 0.035);
+        controlsRef.current.target.lerp(new THREE.Vector3(0, 0, 0), 0.05);
+        
+        if (state.camera.position.distanceTo(new THREE.Vector3(0, 40, 80)) < 2.0) {
+            introFinished.current = true;
+        }
+    }
+  });
+
+  return null;
+};
+
 const Universe = () => {
-  const { developer, repos } = useUniverseData();
+  const [username, setUsername] = useState(() => {
+     const params = new URLSearchParams(window.location.search);
+     return params.get('user') || null;
+  });
+  const [inputValue, setInputValue] = useState('');
+  
+  const { developer, repos, loading, error, maxRadius } = useUniverseData(username);
   const [selectedRepo, setSelectedRepo] = useState(null);
   const controlsRef = useRef();
 
-  if (!developer) return <div style={{ color: 'white', padding: '20px' }}>Loading Physics Engine...</div>;
+  const handleStartScan = () => {
+      let parsedName = inputValue.trim();
+      if (parsedName.includes('github.com/')) {
+          parsedName = parsedName.split('github.com/')[1].split('/')[0];
+      }
+      if (parsedName) {
+          setUsername(parsedName);
+          const newUrl = new URL(window.location);
+          newUrl.searchParams.set('user', parsedName);
+          window.history.pushState({}, '', newUrl);
+      }
+  };
+
+  useEffect(() => {
+      const handleKeyDown = (e) => {
+          if (e.key === 'Shift' && controlsRef.current) {
+              controlsRef.current.mouseButtons.LEFT = THREE.MOUSE.PAN;
+          }
+      };
+      const handleKeyUp = (e) => {
+          if (e.key === 'Shift' && controlsRef.current) {
+              controlsRef.current.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+          }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('keyup', handleKeyUp);
+      return () => {
+          window.removeEventListener('keydown', handleKeyDown);
+          window.removeEventListener('keyup', handleKeyUp);
+      };
+  }, []);
+
+  // Full Screen Intro Dialog
+  if (!username) {
+      return (
+          <div style={{
+              width: '100vw', height: '100vh', background: '#050505',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+              color: '#88aadd', backgroundImage: 'radial-gradient(circle at center, #112 0%, #050505 100%)'
+          }}>
+              <div style={{
+                  background: 'rgba(2, 6, 12, 0.9)',
+                  padding: '40px',
+                  border: '1px solid rgba(136, 170, 221, 0.3)',
+                  clipPath: 'polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px)',
+                  width: '450px',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.8)',
+                  display: 'flex', flexDirection: 'column', gap: '20px'
+              }}>
+                  <div style={{ fontSize: '10px', letterSpacing: '4px', color: '#4cc9f0' }}>// SYSTEM BOOT_SEQUENCE</div>
+                  <h1 style={{ margin: 0, color: '#fff', fontSize: '24px', letterSpacing: '2px' }}>INITIALIZE LINK</h1>
+                  <p style={{ margin: 0, fontSize: '11px', lineHeight: '1.6', color: '#6688aa' }}>
+                      Enter a target GitHub URL or username to establish a visual data link and render the orbital mechanics.
+                  </p>
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+                      <span style={{ fontSize: '10px' }}>[ TARGET_IDENTIFIER ]</span>
+                      <input 
+                          type="text" 
+                          placeholder="e.g. https://github.com/torvalds"
+                          value={inputValue}
+                          onChange={(e) => setInputValue(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleStartScan()}
+                          style={{
+                              background: 'rgba(0,0,0,0.5)',
+                              border: '1px solid rgba(255,255,255,0.2)',
+                              color: '#fff', padding: '12px 16px',
+                              fontFamily: 'inherit', outline: 'none', fontSize: '14px'
+                          }}
+                          autoFocus
+                      />
+                  </div>
+                  
+                  <button 
+                      onClick={handleStartScan}
+                      style={{
+                          background: 'rgba(76, 201, 240, 0.1)',
+                          border: '1px solid #4cc9f0',
+                          color: '#4cc9f0',
+                          padding: '12px', cursor: 'pointer',
+                          fontFamily: 'inherit', letterSpacing: '2px',
+                          marginTop: '10px', transition: '0.2s'
+                      }}
+                      onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.2)'; e.target.style.color = '#fff'; }}
+                      onMouseOut={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#4cc9f0'; }}
+                  >
+                      [ INITIATE SCAN ]
+                  </button>
+              </div>
+          </div>
+      );
+  }
+
+  // Handle Full Page states
+  if (loading) return <div style={{ color: '#4cc9f0', padding: '40px', fontFamily: '"SF Mono", "Courier New", Courier, monospace', textTransform: 'uppercase', height: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', letterSpacing: '2px' }}>INITIALIZING SCAN // AWAITING TELEMETRY...</div>;
+  if (!developer && !error) return null;
 
   return (
     <div style={{ width: '100vw', height: '100vh', background: '#050505', position: 'relative' }}>
+      
+      {/* Target Locator Input (Mini HUD) */}
+      <div style={{
+          position: 'absolute',
+          top: '40px',
+          left: '40px',
+          zIndex: 2000,
+          background: 'rgba(2, 6, 12, 0.9)',
+          padding: '16px 24px',
+          border: '1px solid rgba(136, 170, 221, 0.3)',
+          fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+          color: '#88aadd',
+          clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)'
+      }}>
+          <div style={{ fontSize: '9px', marginBottom: '8px', letterSpacing: '2px' }}>// RECALIBRATE_LINK</div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+              <input 
+                  type="text" 
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleStartScan()}
+                  style={{
+                      background: 'rgba(0,0,0,0.5)',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      color: '#fff',
+                      padding: '8px 12px',
+                      fontFamily: 'inherit',
+                      outline: 'none',
+                      width: '200px'
+                  }}
+              />
+              <button 
+                  onClick={handleStartScan}
+                  style={{
+                      background: 'rgba(136, 170, 221, 0.1)',
+                      border: '1px solid rgba(136, 170, 221, 0.3)',
+                      color: '#fff',
+                      padding: '0 16px',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      transition: '0.2s'
+                  }}
+                  onMouseOver={(e) => e.target.style.background = 'rgba(136, 170, 221, 0.3)'}
+                  onMouseOut={(e) => e.target.style.background = 'rgba(136, 170, 221, 0.1)'}
+              >
+                  [ SCAN ]
+              </button>
+          </div>
+      </div>
+
       {/* UI Interaction Layer */}
-      <RepoDetailsOverlay 
+      {!error && <RepoDetailsOverlay 
         repo={selectedRepo} 
         onClose={() => setSelectedRepo(null)} 
-      />
+      />}
 
       <Canvas shadows gl={{ antialias: true, preserveDrawingBuffer: true }}>
-        <PerspectiveCamera makeDefault position={[0, 40, 80]} fov={50} />
+        <PerspectiveCamera makeDefault position={error ? [0, 0, 100] : [0, (maxRadius || 275) + 800, (maxRadius || 275) + 1500]} far={5000} fov={50} />
         <color attach="background" args={['#050505']} />
         
-        <Stars radius={300} depth={60} count={10000} factor={7} saturation={0} fade speed={1} />
-        <ambientLight intensity={0.15} />
-        <pointLight position={[0, 0, 0]} intensity={1.5} color={developer?.starProps?.color || "#ffffff"} />
-        <pointLight position={[0, 0, 0]} intensity={3.5} color="#ffffff" decay={0} distance={500} />
+        {/* Inner Space Dust (Core Frame) */}
+        <Stars radius={(maxRadius || 275) + 25} depth={60} count={8000} factor={7} saturation={0} fade speed={1.5} />
+        
+        {/* Extreme Deep Space Background (Outer Sphere 1) */}
+        <Stars radius={(maxRadius || 275) + 250} depth={100} count={5000} factor={10} saturation={0.8} fade speed={0.5} />
+        
+        {/* Floating Mid-Ground Dust (Outer Sphere 2) */}
+        <Stars radius={(maxRadius || 275) + 80} depth={40} count={3000} factor={5} saturation={0.3} fade speed={2.5} />
 
-        <CameraController selectedRepo={selectedRepo} controlsRef={controlsRef} />
+        <ambientLight intensity={error ? 0.8 : 0.15} />
 
-        <Suspense fallback={null}>
-          <DeveloperStar 
-            scale={developer.starProps.size} 
-            color={developer.starProps.color} 
-            ageInMonths={developer.ageInMonths}
-            starProps={developer.starProps}
-          />
-        </Suspense>
+        {error ? (
+             <Suspense fallback={null}>
+                 <Text 
+                     position={[0, 0, 0]} 
+                     fontSize={10} 
+                     color="#ff3366" 
+                     anchorX="center" 
+                     anchorY="middle" 
+                     letterSpacing={0.1}
+                     textAlign="center"
+                 >
+                     {error === '403_RATE_LIMIT' ? 'API RATE LIMIT EXCEEDED\nGITHUB BLOCKED REQUEST' : '[ 404 ]\nUSER NOT FOUND'}
+                 </Text>
+             </Suspense>
+        ) : (
+          <>
+            <pointLight position={[0, 0, 0]} intensity={1.5} color={developer?.starProps?.color || "#ffffff"} />
+            <pointLight position={[0, 0, 0]} intensity={3.5} color="#ffffff" decay={0} distance={500} />
 
-        <Suspense fallback={null}>
-          {repos && repos.map((repo) => (
-            <React.Fragment key={repo.id}>
-              <RepoPlanet 
-                repo={repo} 
-                onSelect={setSelectedRepo}
+            <IntroRig controlsRef={controlsRef} maxRadius={maxRadius} />
+            <CameraController selectedRepo={selectedRepo} controlsRef={controlsRef} />
+
+            <Suspense fallback={null}>
+              <DeveloperStar 
+                scale={developer.starProps.size} 
+                color={developer.starProps.color} 
+                ageInMonths={developer.ageInMonths}
+                starProps={developer.starProps}
               />
-              {repo.physics && (
-                <CommitFlow 
-                    radius={repo.physics.radius} 
-                    velocity={repo.physics.velocity} 
-                    initialAngle={repo.physics.initialAngle}
-                    density={Math.min(50, (repo.totalCommits || 0) / 4)}
-                />
-              )}
-            </React.Fragment>
-          ))}
-        </Suspense>
+            </Suspense>
+
+            <Suspense fallback={null}>
+              {repos && repos.map((repo) => (
+                <React.Fragment key={repo.id}>
+                  <RepoPlanet repo={repo} onSelect={setSelectedRepo} />
+                  {repo.physics && (
+                    <CommitFlow 
+                        radius={repo.physics.radius} 
+                        velocity={repo.physics.velocity} 
+                        initialAngle={repo.physics.initialAngle}
+                        density={Math.min(50, (repo.totalCommits || 0) / 4)}
+                    />
+                  )}
+                </React.Fragment>
+              ))}
+            </Suspense>
+          </>
+        )}
 
         <OrbitControls 
           ref={controlsRef}
           enableDamping 
           dampingFactor={0.05} 
-          maxDistance={300} 
+          maxDistance={(maxRadius || 275) + 2000} 
           minDistance={10}
         />
 
