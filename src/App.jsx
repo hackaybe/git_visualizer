@@ -116,6 +116,25 @@ function App() {
         </header>
 
         <div className="legend">
+          <div style={{ 
+            marginBottom: '15px', 
+            paddingBottom: '10px', 
+            borderBottom: '1px solid rgba(255,255,255,0.1)',
+            color: '#4cc9f0',
+            fontSize: '9px',
+            letterSpacing: '2px',
+            fontWeight: 'bold',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span style={{ 
+                width: '6px', height: '6px', background: '#4cc9f0', borderRadius: '50%',
+                boxShadow: '0 0 8px #4cc9f0',
+                animation: 'blink 1s ease-in-out infinite'
+            }}></span>
+            MISSION_INFO: SELECT_PLANETS_FOR_DATA_LOGS
+          </div>
           <div className="legend-item">
             <span className="dot star"></span> Developer Star
           </div>

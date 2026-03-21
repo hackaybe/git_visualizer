@@ -22,6 +22,12 @@ body {
   overflow: hidden;
 }
 
+@keyframes blink {
+  0% { opacity: 0.4; }
+  50% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
+
 .app-container {
   width: 100vw;
   height: 100vh;
