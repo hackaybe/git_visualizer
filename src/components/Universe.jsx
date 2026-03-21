@@ -189,9 +189,9 @@ const Universe = () => {
                 bottom: '40px',
                 left: '40px',
                 zIndex: 3000,
-                background: 'rgba(2, 6, 12, 0.8)',
-                border: '1px solid rgba(136, 170, 221, 0.4)',
-                color: '#88aadd',
+                background: 'rgba(255, 51, 102, 0.08)',
+                border: '1px solid rgba(255, 51, 102, 0.4)',
+                color: '#ff3366',
                 padding: '10px 16px',
                 fontFamily: '"SF Mono", "Courier New", Courier, monospace',
                 fontSize: '10px',
@@ -200,8 +200,8 @@ const Universe = () => {
                 clipPath: 'polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px))',
                 transition: '0.2s'
             }}
-            onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#fff'; }}
-            onMouseOut={(e) => { e.target.style.background = 'rgba(2, 6, 12, 0.8)'; e.target.style.color = '#88aadd'; }}
+            onMouseOver={(e) => { e.target.style.background = 'rgba(255, 51, 102, 0.2)'; e.target.style.color = '#fff'; }}
+            onMouseOut={(e) => { e.target.style.background = 'rgba(255, 51, 102, 0.08)'; e.target.style.color = '#ff3366'; }}
           >
             [ DISCONNECT_LINK ]
           </button>
