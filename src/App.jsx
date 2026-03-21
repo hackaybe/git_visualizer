@@ -1,11 +1,30 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import Universe from './components/Universe';
 import './index.css';
 
 function App() {
+  const [isMuted, setIsMuted] = useState(false);
+  const audioRef = useRef(null);
+
+  const toggleMute = () => {
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
   return (
     <div className="app-container">
       <Universe />
+
+      {/* Background Audio Engine */}
+      <audio 
+        ref={audioRef} 
+        src="/bg.mp3" 
+        autoPlay 
+        loop 
+        muted={isMuted}
+      />
 
       {/* UI Overlay */}
       <div className="ui-overlay">
@@ -51,6 +70,26 @@ function App() {
         </div>
 
         <footer>
+          <div style={{ pointerEvents: 'auto', marginBottom: '8px' }}>
+            <button 
+              onClick={toggleMute}
+              style={{
+                background: 'rgba(76, 201, 240, 0.05)',
+                border: '1px solid rgba(76, 201, 240, 0.4)',
+                color: '#4cc9f0',
+                padding: '4px 12px',
+                fontSize: '9px',
+                fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+                letterSpacing: '2px',
+                cursor: 'pointer',
+                transition: '0.2s'
+              }}
+              onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.2)'; e.target.style.color = '#fff'; }}
+              onMouseOut={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.05)'; e.target.style.color = '#4cc9f0'; }}
+            >
+              [ {isMuted ? 'UNMUTE_AUDIO' : 'MUTE_AUDIO'} ]
+            </button>
+          </div>
           <p>F = G (m₁m₂) / r² | Real-time Git Journey</p>
         </footer>
 
