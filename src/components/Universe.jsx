@@ -1,6 +1,6 @@
 import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Stars, PerspectiveCamera, Text } from '@react-three/drei';
+import { OrbitControls, Stars, PerspectiveCamera, Text, Html } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useUniverseData } from '../hooks/useUniverseData';
@@ -180,6 +180,33 @@ const Universe = () => {
   return (
     <div style={{ width: '100vw', height: '100vh', background: '#050505', position: 'relative' }}>
       
+      {/* Global Escape Protocol (Bottom-Left) */}
+      {!loading && (
+          <button 
+            onClick={() => window.location.href = '/'}
+            style={{
+                position: 'absolute',
+                bottom: '40px',
+                left: '40px',
+                zIndex: 3000,
+                background: 'rgba(2, 6, 12, 0.8)',
+                border: '1px solid rgba(136, 170, 221, 0.4)',
+                color: '#88aadd',
+                padding: '10px 16px',
+                fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+                fontSize: '10px',
+                letterSpacing: '2px',
+                cursor: 'pointer',
+                clipPath: 'polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px))',
+                transition: '0.2s'
+            }}
+            onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#fff'; }}
+            onMouseOut={(e) => { e.target.style.background = 'rgba(2, 6, 12, 0.8)'; e.target.style.color = '#88aadd'; }}
+          >
+            [ DISCONNECT_LINK ]
+          </button>
+      )}
+
       {/* UI Interaction Layer */}
       {!error && <RepoDetailsOverlay 
         repo={selectedRepo} 
@@ -202,19 +229,40 @@ const Universe = () => {
         <ambientLight intensity={error ? 0.8 : 0.15} />
 
         {error ? (
-             <Suspense fallback={null}>
-                 <Text 
-                     position={[0, 0, 0]} 
-                     fontSize={10} 
-                     color="#ff3366" 
-                     anchorX="center" 
-                     anchorY="middle" 
-                     letterSpacing={0.1}
-                     textAlign="center"
-                 >
-                     {error === '403_RATE_LIMIT' ? 'API RATE LIMIT EXCEEDED\nGITHUB BLOCKED REQUEST' : '[ 404 ]\nUSER NOT FOUND'}
-                 </Text>
-             </Suspense>
+          <Html center>
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '20px',
+              fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+              color: '#ff3366',
+              textAlign: 'center',
+              width: '400px',
+              userSelect: 'none'
+            }}>
+              <div style={{ fontSize: '18px', letterSpacing: '8px', fontWeight: 'bold' }}>{error === '403_RATE_LIMIT' ? 'API_EXHAUSTED' : 'TARGET_NOT_FOUND'}</div>
+              <div style={{ fontSize: '10px', opacity: 0.6, letterSpacing: '2px' }}>SYSTEM HALTED // DATA_LINK_BROKEN</div>
+              <button 
+                onClick={() => window.location.href = '/'}
+                style={{
+                  background: 'rgba(255, 51, 102, 0.1)',
+                  border: '1px solid #ff3366',
+                  color: '#ff3366',
+                  padding: '10px 24px',
+                  cursor: 'pointer',
+                  letterSpacing: '2px',
+                  fontSize: '11px',
+                  marginTop: '10px',
+                  transition: '0.2s'
+                }}
+                onMouseOver={(e) => { e.target.style.background = 'rgba(255, 51, 102, 0.2)'; e.target.style.color = '#fff'; }}
+                onMouseOut={(e) => { e.target.style.background = 'rgba(255, 51, 102, 0.1)'; e.target.style.color = '#ff3366'; }}
+              >
+                [ SEE OTHER USER ]
+              </button>
+            </div>
+          </Html>
         ) : (
           <>
             <pointLight position={[0, 0, 0]} intensity={1.5} color={developer?.starProps?.color || "#ffffff"} />
