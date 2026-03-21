@@ -111,40 +111,65 @@ const Universe = () => {
       };
   }, []);
 
-  useEffect(() => {
-      const handleKeyDown = (e) => {
-          if (e.key === 'Shift' && controlsRef.current) {
-              controlsRef.current.mouseButtons.LEFT = THREE.MOUSE.PAN;
-          }
-      };
-      const handleKeyUp = (e) => {
-          if (e.key === 'Shift' && controlsRef.current) {
-              controlsRef.current.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
-          }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      window.addEventListener('keyup', handleKeyUp);
-      return () => {
-          window.removeEventListener('keydown', handleKeyDown);
-          window.removeEventListener('keyup', handleKeyUp);
-      };
-  }, []);
-
-  // Handle Full Page states
-  if (loading) return <div style={{ color: '#4cc9f0', padding: '40px', fontFamily: '"SF Mono", "Courier New", Courier, monospace', textTransform: 'uppercase', height: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', letterSpacing: '2px' }}>INITIALIZING SCAN // AWAITING TELEMETRY...</div>;
-  if (!developer && !error && !username) {
-      // Return a blank space container so the Universe is ready but silent
+  // Full Screen Intro Dialog
+  if (!username) {
       return (
-        <div style={{ width: '100vw', height: '100vh', background: '#050505', position: 'relative' }}>
-             {/* Dynamic Scan Target Mini-HUD remains at all times */}
-             <div style={{ position: 'absolute', top: '40px', left: '40px', zIndex: 2000, background: 'rgba(2, 6, 12, 0.9)', padding: '16px 24px', border: '1px solid rgba(136, 170, 221, 0.3)', fontFamily: '"SF Mono", "Courier New", Courier, monospace', color: '#88aadd', clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)' }}>
-                <div style={{ fontSize: '9px', marginBottom: '8px', letterSpacing: '2px' }}>// INITIALIZE_LINK</div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                    <input type="text" placeholder="ENTER TARGET..." value={inputValue} onChange={(e) => setInputValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleStartScan()} style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 12px', fontFamily: 'inherit', outline: 'none', width: '200px' }} />
-                    <button onClick={handleStartScan} style={{ background: 'rgba(136, 170, 221, 0.1)', border: '1px solid rgba(136, 170, 221, 0.3)', color: '#fff', padding: '0 16px', cursor: 'pointer', fontFamily: 'inherit', transition: '0.2s' }}>[ SCAN ]</button>
-                </div>
-            </div>
-        </div>
+          <div style={{
+              width: '100vw', height: '100vh', background: '#050505',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: '"SF Mono", "Courier New", Courier, monospace',
+              color: '#88aadd', backgroundImage: 'radial-gradient(circle at center, #112 0%, #050505 100%)'
+          }}>
+              <div style={{
+                  background: 'rgba(2, 6, 12, 0.9)',
+                  padding: '40px',
+                  border: '1px solid rgba(136, 170, 221, 0.3)',
+                  clipPath: 'polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px)',
+                  width: '450px',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.8)',
+                  display: 'flex', flexDirection: 'column', gap: '20px'
+              }}>
+                  <div style={{ fontSize: '10px', letterSpacing: '4px', color: '#4cc9f0' }}>// SYSTEM BOOT_SEQUENCE</div>
+                  <h1 style={{ margin: 0, color: '#fff', fontSize: '24px', letterSpacing: '2px' }}>INITIALIZE LINK</h1>
+                  <p style={{ margin: 0, fontSize: '11px', lineHeight: '1.6', color: '#6688aa' }}>
+                      Enter a target GitHub URL or username to establish a visual data link and render the orbital mechanics.
+                  </p>
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+                      <span style={{ fontSize: '10px' }}>[ TARGET_IDENTIFIER ]</span>
+                      <input 
+                          type="text" 
+                          placeholder="e.g. https://github.com/torvalds"
+                          value={inputValue}
+                          onChange={(e) => setInputValue(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleStartScan()}
+                          style={{
+                              background: 'rgba(0,0,0,0.5)',
+                              border: '1px solid rgba(255,255,255,0.2)',
+                              color: '#fff', padding: '12px 16px',
+                              fontFamily: 'inherit', outline: 'none', fontSize: '14px'
+                          }}
+                          autoFocus
+                      />
+                  </div>
+                  
+                  <button 
+                      onClick={handleStartScan}
+                      style={{
+                          background: 'rgba(76, 201, 240, 0.1)',
+                          border: '1px solid #4cc9f0',
+                          color: '#4cc9f0',
+                          padding: '12px', cursor: 'pointer',
+                          fontFamily: 'inherit', letterSpacing: '2px',
+                          marginTop: '10px', transition: '0.2s'
+                      }}
+                      onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.2)'; e.target.style.color = '#fff'; }}
+                      onMouseOut={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#4cc9f0'; }}
+                  >
+                      [ INITIATE SCAN ]
+                  </button>
+              </div>
+          </div>
       );
   }
 
@@ -155,55 +180,6 @@ const Universe = () => {
   return (
     <div style={{ width: '100vw', height: '100vh', background: '#050505', position: 'relative' }}>
       
-      {/* Target Locator Input (Mini HUD) */}
-      <div style={{
-          position: 'absolute',
-          top: '40px',
-          left: '40px',
-          zIndex: 2000,
-          background: 'rgba(2, 6, 12, 0.9)',
-          padding: '16px 24px',
-          border: '1px solid rgba(136, 170, 221, 0.3)',
-          fontFamily: '"SF Mono", "Courier New", Courier, monospace',
-          color: '#88aadd',
-          clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)'
-      }}>
-          <div style={{ fontSize: '9px', marginBottom: '8px', letterSpacing: '2px' }}>// RECALIBRATE_LINK</div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-              <input 
-                  type="text" 
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleStartScan()}
-                  style={{
-                      background: 'rgba(0,0,0,0.5)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      color: '#fff',
-                      padding: '8px 12px',
-                      fontFamily: 'inherit',
-                      outline: 'none',
-                      width: '200px'
-                  }}
-              />
-              <button 
-                  onClick={handleStartScan}
-                  style={{
-                      background: 'rgba(136, 170, 221, 0.1)',
-                      border: '1px solid rgba(136, 170, 221, 0.3)',
-                      color: '#fff',
-                      padding: '0 16px',
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                      transition: '0.2s'
-                  }}
-                  onMouseOver={(e) => e.target.style.background = 'rgba(136, 170, 221, 0.3)'}
-                  onMouseOut={(e) => e.target.style.background = 'rgba(136, 170, 221, 0.1)'}
-              >
-                  [ SCAN ]
-              </button>
-          </div>
-      </div>
-
       {/* UI Interaction Layer */}
       {!error && <RepoDetailsOverlay 
         repo={selectedRepo} 
