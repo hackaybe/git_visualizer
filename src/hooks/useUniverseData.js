@@ -1,10 +1,56 @@
 import { useState, useEffect } from 'react';
 import * as Gravity from '../utils/GravityEngine';
 
+const ENABLE_MOCK_DATA = false; // Toggle to true to bypass GitHub API entirely
+
 export const useUniverseData = (username) => {
   const [data, setData] = useState({ developer: null, repos: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const getMockData = () => {
+    const starMass = 5000;
+    const previousRadiusBase = 25;
+    const mockRepNames = ['Hyper-Node-X', 'System-Alpha', 'Protocol-Omega', 'Kernel-Core', 'Nebula-Drive', 'Quantum-Grid'];
+    
+    const repos = mockRepNames.map((name, i) => {
+        const mass = 50 + (i * 40);
+        const radius = previousRadiusBase + (i * 25);
+        return {
+            id: `mock-${i}`,
+            name,
+            ownerLogin: 'MOCK_DEV',
+            defaultBranch: 'main',
+            description: 'Simulation data used for offline telemetry testing.',
+            tags: ['offline', 'simulation', 'testing'],
+            language: 'SIM',
+            color: ['#4cc9f0', '#f72585', '#7209b7', '#4361ee'][i % 4],
+            mainCommits: 450 - (i * 20),
+            stars: 1200 - (i * 150),
+            forks: 85 - (i * 10),
+            branches: 3,
+            lastCommit: '03.21.2026',
+            physics: { mass, radius, velocity: 0.015 - (i * 0.001), initialAngle: Math.random() * Math.PI },
+            moons: Array.from({ length: 2 }).map((_, mI) => ({
+                id: `mock-moon-${i}-${mI}`,
+                name: `Collaborator ${mI + 1}`,
+                commits: 45,
+                physics: { mass: 10, radius: 2.5 + (mI * 1.5), velocity: 0.05, initialAngle: Math.random() }
+            }))
+        };
+    });
+
+    return {
+        developer: {
+            name: "SIMULATION_MODE",
+            starProps: { size: 12, color: '#f72585' },
+            starMass,
+            ageInMonths: 48
+        },
+        repos,
+        maxRadius: previousRadiusBase + (mockRepNames.length * 25) + 30
+    };
+  };
 
   useEffect(() => {
     if (!username) {
@@ -15,18 +61,33 @@ export const useUniverseData = (username) => {
     const fetchGithubData = async () => {
       setLoading(true);
       setError(null);
+      
+      const headers = {};
+      const token = import.meta.env.VITE_GITHUB_TOKEN;
+      if (token) {
+          headers['Authorization'] = `token ${token}`;
+      }
+
+      if (ENABLE_MOCK_DATA) {
+          setData(getMockData());
+          setLoading(false);
+          return;
+      }
 
       try {
         // Fetch User Info
-        const userRes = await fetch(`https://api.github.com/users/${username}`);
+        const userRes = await fetch(`https://api.github.com/users/${username}`, { headers });
         if (!userRes.ok) {
-            if (userRes.status === 403) throw new Error('403_RATE_LIMIT');
+            if (userRes.status === 403) {
+                setData(getMockData());
+                throw new Error('403_RATE_LIMIT');
+            }
             throw new Error(`404_NOT_FOUND`);
         }
         const userData = await userRes.json();
 
         // Fetch Public Repositories API
-        const reposRes = await fetch(`https://api.github.com/users/${username}/repos?per_page=30&sort=updated`);
+        const reposRes = await fetch(`https://api.github.com/users/${username}/repos?per_page=30&sort=updated`, { headers });
         if (!reposRes.ok) {
             if (reposRes.status === 403) throw new Error('403_RATE_LIMIT');
             throw new Error('404_NOT_FOUND');
@@ -83,11 +144,14 @@ export const useUniverseData = (username) => {
 
           // 2. Wrap async fetch in closure to execute concurrently without corrupting sequential index math
           return async () => {
+              const token = import.meta.env.VITE_GITHUB_TOKEN;
+              const subHeaders = token ? { 'Authorization': `token ${token}` } : {};
+
               let realContributors = [];
               // Fetch real names for Top 8 to drastically reduce probability of instant API Rate Limit lock (60 limit)
               if (index < 8 && repo.contributors_url) {
                   try {
-                      const res = await fetch(`${repo.contributors_url}?per_page=5`);
+                      const res = await fetch(`${repo.contributors_url}?per_page=5`, { headers: subHeaders });
                       if (res.ok) realContributors = await res.json();
                   } catch (e) {}
               }
