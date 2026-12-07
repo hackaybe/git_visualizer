@@ -29,11 +29,15 @@ function App() {
   const [copied, setCopied] = useState(false);
 
   const urlParams = new URL(window.location).searchParams;
+  const currentRepo = urlParams.get('repo');
   const currentUser = urlParams.get('user');
-  const isDirectEntry = urlParams.has('user');
+  const currentTarget = currentRepo || currentUser;
+  const isRepoTarget = Boolean(currentRepo || (currentTarget && currentTarget.includes('/')));
+  const shareParam = isRepoTarget ? `repo=${currentTarget}` : `user=${currentTarget}`;
+  const isDirectEntry = Boolean(currentTarget);
 
   const handleShare = () => {
-    const shareUrl = `https://gitspacevisualizer.vercel.app/?user=${currentUser}`;
+    const shareUrl = `https://gitspacevisualizer.vercel.app/?${shareParam}`;
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setShowShare(true);
@@ -147,7 +151,7 @@ function App() {
         </div>
 
         {/* Dynamic Operator Info (Top-Right) */}
-        {currentUser && (
+        {currentTarget && (
           <div style={{
             position: 'absolute',
             top: '40px',
@@ -158,12 +162,14 @@ function App() {
             userSelect: 'none',
             zIndex: 100
           }}>
-            <div style={{ fontSize: '10px', color: '#4cc9f0', letterSpacing: '2px', opacity: 0.6, marginBottom: '4px' }}>CURRENT_OPERATOR</div>
-            <div style={{ fontSize: '18px', fontWeight: 'bold', letterSpacing: '4px', color: '#fff', textTransform: 'uppercase' }}>{currentUser}</div>
+            <div style={{ fontSize: '10px', color: '#4cc9f0', letterSpacing: '2px', opacity: 0.6, marginBottom: '4px' }}>
+              {isRepoTarget ? 'TARGET_REPOSITORY' : 'CURRENT_OPERATOR'}
+            </div>
+            <div style={{ fontSize: '18px', fontWeight: 'bold', letterSpacing: '4px', color: '#fff', textTransform: 'uppercase' }}>{currentTarget}</div>
             
             <div style={{ display: 'flex', gap: '15px', justifyContent: 'flex-end', marginTop: '10px' }}>
               <a 
-                href={`https://github.com/${currentUser}`}
+                href={`https://github.com/${currentTarget}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -178,7 +184,7 @@ function App() {
                 onMouseOver={(e) => { e.target.style.background = 'rgba(76, 201, 240, 0.1)'; e.target.style.color = '#fff'; }}
                 onMouseOut={(e) => { e.target.style.background = 'transparent'; e.target.style.color = '#4cc9f0'; }}
               >
-                [ GITHUB_PROFILE ]
+                {isRepoTarget ? '[ GITHUB_REPO ]' : '[ GITHUB_PROFILE ]'}
               </a>
               <button 
                 onClick={handleShare}
@@ -232,11 +238,11 @@ function App() {
                 gap: '15px'
             }}>
                 <code style={{ color: 'rgba(76, 201, 240, 0.8)', fontSize: '11px', letterSpacing: '1px' }}>
-                    {`https://gitspacevisualizer.vercel.app/?user=${currentUser}`}
+                    {`https://gitspacevisualizer.vercel.app/?${shareParam}`}
                 </code>
                 <button 
                     onClick={() => {
-                        navigator.clipboard.writeText(`https://gitspacevisualizer.vercel.app/?user=${currentUser}`);
+                        navigator.clipboard.writeText(`https://gitspacevisualizer.vercel.app/?${shareParam}`);
                         setCopied(true);
                     }}
                     style={{

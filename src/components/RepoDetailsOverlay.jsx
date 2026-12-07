@@ -21,11 +21,9 @@ const RepoDetailsOverlay = ({ repo, onClose }) => {
     let isMounted = true;
     const fetchRealData = async () => {
         setLoadingApi(true);
-        const token = import.meta.env.VITE_GITHUB_TOKEN;
-        const headers = token ? { 'Authorization': `token ${token}` } : {};
 
         try {
-            const commitRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/commits?per_page=1&sha=${repo.defaultBranch}`, { headers });
+            const commitRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/commits?per_page=1&sha=${repo.defaultBranch}`);
             if (commitRes.ok && isMounted) {
                 const linkHeader = commitRes.headers.get('link');
                 if (linkHeader) {
@@ -38,7 +36,7 @@ const RepoDetailsOverlay = ({ repo, onClose }) => {
                 }
             }
 
-            const branchRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/branches?per_page=1`, { headers });
+            const branchRes = await fetch(`https://api.github.com/repos/${repo.ownerLogin}/${repo.name}/branches?per_page=1`);
             if (branchRes.ok && isMounted) {
                 const linkHeader = branchRes.headers.get('link');
                 if (linkHeader) {

@@ -68,27 +68,39 @@ const IntroRig = ({ controlsRef, maxRadius }) => {
   return null;
 };
 
+const parseGithubTarget = (raw) => {
+  let cleaned = raw.trim().replace(/\.git$/i, '').replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (cleaned.includes('github.com/')) {
+    cleaned = cleaned.split('github.com/')[1];
+  }
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]}/${parts[1]}`;
+  }
+  return parts[0] || '';
+};
+
 const Universe = ({ onStartScan }) => {
-  const [username, setUsername] = useState(() => {
+  const [target, setTarget] = useState(() => {
      const params = new URLSearchParams(window.location.search);
-     return params.get('user') || null;
+     return params.get('repo') || params.get('user') || null;
   });
   const [inputValue, setInputValue] = useState('');
   
-  const { developer, repos, loading, error, maxRadius } = useUniverseData(username);
+  const { developer, repos, loading, error, maxRadius } = useUniverseData(target);
   const [selectedRepo, setSelectedRepo] = useState(null);
   const controlsRef = useRef();
 
   const handleStartScan = () => {
-      let parsedName = inputValue.trim();
-      if (parsedName.includes('github.com/')) {
-          parsedName = parsedName.split('github.com/')[1].split('/')[0];
-      }
-      if (parsedName) {
+      const parsedTarget = parseGithubTarget(inputValue);
+      if (parsedTarget) {
           if (onStartScan) onStartScan();
-          setUsername(parsedName);
+          setTarget(parsedTarget);
           const newUrl = new URL(window.location);
-          newUrl.searchParams.set('user', parsedName);
+          newUrl.searchParams.delete('user');
+          newUrl.searchParams.delete('repo');
+          newUrl.searchParams.set(parsedTarget.includes('/') ? 'repo' : 'user', parsedTarget);
           window.history.pushState({}, '', newUrl);
       }
   };
@@ -113,7 +125,7 @@ const Universe = ({ onStartScan }) => {
   }, []);
 
   // Full Screen Intro Dialog
-  if (!username) {
+  if (!target) {
       return (
           <div style={{
               width: '100vw', height: '100vh', background: '#050505',
@@ -133,14 +145,14 @@ const Universe = ({ onStartScan }) => {
                   <div style={{ fontSize: '10px', letterSpacing: '4px', color: '#4cc9f0' }}>// SYSTEM BOOT_SEQUENCE</div>
                   <h1 style={{ margin: 0, color: '#fff', fontSize: '24px', letterSpacing: '2px' }}>INITIALIZE LINK</h1>
                   <p style={{ margin: 0, fontSize: '11px', lineHeight: '1.6', color: '#6688aa' }}>
-                      Enter a target GitHub URL or username to establish a visual data link and render the orbital mechanics.
+                      Enter a target GitHub repository URL or owner/repo (or username) to establish a visual data link and render the orbital mechanics.
                   </p>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
-                      <span style={{ fontSize: '10px' }}>[ TARGET_IDENTIFIER ]</span>
+                      <span style={{ fontSize: '10px' }}>[ TARGET_REPOSITORY ]</span>
                       <input 
                           type="text" 
-                          placeholder="e.g. https://github.com/torvalds"
+                          placeholder="e.g. https://github.com/facebook/react"
                           value={inputValue}
                           onChange={(e) => setInputValue(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleStartScan()}

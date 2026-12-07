@@ -3,7 +3,25 @@ import * as Gravity from '../utils/GravityEngine';
 
 const ENABLE_MOCK_DATA = false; // Toggle to true to bypass GitHub API entirely
 
-export const useUniverseData = (username) => {
+const PLANET_COLORS = ['#4361ee', '#4cc9f0', '#4895ef', '#3f37c9', '#b5179e', '#7209b7', '#f72585'];
+
+/**
+ * Parses a target string into `{ owner, repo }`.
+ * Accepts `"owner/repo"` or `"username"`.
+ */
+const parseTarget = (target) => {
+  const parts = target.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    return { owner: parts[0], repo: parts[1] };
+  }
+  return { owner: parts[0], repo: null };
+};
+
+/**
+ * Fetches GitHub repositories and developer star data without authentication.
+ * Supports both `"owner/repo"` (single repository) and `"username"` (user profile).
+ */
+export const useUniverseData = (target) => {
   const [data, setData] = useState({ developer: null, repos: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -53,7 +71,7 @@ export const useUniverseData = (username) => {
   };
 
   useEffect(() => {
-    if (!username) {
+    if (!target) {
       setData({ developer: null, repos: [] });
       return;
     }
@@ -61,12 +79,6 @@ export const useUniverseData = (username) => {
     const fetchGithubData = async () => {
       setLoading(true);
       setError(null);
-      
-      const headers = {};
-      const token = import.meta.env.VITE_GITHUB_TOKEN;
-      if (token) {
-          headers['Authorization'] = `token ${token}`;
-      }
 
       if (ENABLE_MOCK_DATA) {
           setData(getMockData());
@@ -75,24 +87,56 @@ export const useUniverseData = (username) => {
       }
 
       try {
-        // Fetch User Info
-        const userRes = await fetch(`https://api.github.com/users/${username}`, { headers });
-        if (!userRes.ok) {
-            if (userRes.status === 403) {
-                setData(getMockData());
-                throw new Error('403_RATE_LIMIT');
-            }
-            throw new Error(`404_NOT_FOUND`);
-        }
-        const userData = await userRes.json();
+        const { owner, repo: repoName } = parseTarget(target);
+        let userData = null;
+        let reposData = [];
 
-        // Fetch Public Repositories API
-        const reposRes = await fetch(`https://api.github.com/users/${username}/repos?per_page=30&sort=updated`, { headers });
-        if (!reposRes.ok) {
-            if (reposRes.status === 403) throw new Error('403_RATE_LIMIT');
+        if (repoName) {
+          const singleRepoRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`);
+          if (!singleRepoRes.ok) {
+            if (singleRepoRes.status === 403) {
+              setData(getMockData());
+              throw new Error('403_RATE_LIMIT');
+            }
             throw new Error('404_NOT_FOUND');
+          }
+          const singleRepoData = await singleRepoRes.json();
+          reposData = [singleRepoData];
+
+          const userRes = await fetch(`https://api.github.com/users/${owner}`);
+          if (userRes.ok) {
+            userData = await userRes.json();
+          } else if (userRes.status === 403) {
+            setData(getMockData());
+            throw new Error('403_RATE_LIMIT');
+          } else {
+            userData = {
+              login: singleRepoData.owner?.login || owner,
+              name: singleRepoData.owner?.login || owner,
+              created_at: singleRepoData.created_at,
+              public_repos: 1
+            };
+          }
+        } else {
+          // Fetch User Info
+          const userRes = await fetch(`https://api.github.com/users/${owner}`);
+          if (!userRes.ok) {
+              if (userRes.status === 403) {
+                  setData(getMockData());
+                  throw new Error('403_RATE_LIMIT');
+              }
+              throw new Error(`404_NOT_FOUND`);
+          }
+          userData = await userRes.json();
+
+          // Fetch Public Repositories API
+          const reposRes = await fetch(`https://api.github.com/users/${owner}/repos?per_page=30&sort=updated`);
+          if (!reposRes.ok) {
+              if (reposRes.status === 403) throw new Error('403_RATE_LIMIT');
+              throw new Error('404_NOT_FOUND');
+          }
+          reposData = await reposRes.json();
         }
-        const reposData = await reposRes.json();
 
         // Calculate Developer Star (Central Physics)
         const firstCommitDate = new Date(userData.created_at || '2015-01-01');
@@ -101,8 +145,6 @@ export const useUniverseData = (username) => {
 
         const starProps = Gravity.getStarProperties(ageInMonths);
         const starMass = Gravity.calculateMass(userData.public_repos * 10 || 2500);
-
-        const planetColors = ['#4361ee', '#4cc9f0', '#4895ef', '#3f37c9', '#b5179e', '#7209b7', '#f72585'];
 
         let previousSystemOuterBoundary = 25;
         let previousMass = 0;
@@ -140,18 +182,16 @@ export const useUniverseData = (username) => {
           previousMass = mass;
 
           const orbitalVelocity = Gravity.calculateOrbitalVelocity(starMass, radius);
-          const color = planetColors[index % planetColors.length];
+          const color = PLANET_COLORS[index % PLANET_COLORS.length];
 
           // 2. Wrap async fetch in closure to execute concurrently without corrupting sequential index math
           return async () => {
-              const token = import.meta.env.VITE_GITHUB_TOKEN;
-              const subHeaders = token ? { 'Authorization': `token ${token}` } : {};
-
               let realContributors = [];
-              // Fetch real names for Top 8 to drastically reduce probability of instant API Rate Limit lock (60 limit)
+              // Fetch real names for Top 8 (or up to 10 in single-repo mode) to reduce API rate limit pressure
               if (index < 8 && repo.contributors_url) {
                   try {
-                      const res = await fetch(`${repo.contributors_url}?per_page=5`, { headers: subHeaders });
+                      const perPage = repoName ? 10 : 5;
+                      const res = await fetch(`${repo.contributors_url}?per_page=${perPage}`);
                       if (res.ok) realContributors = await res.json();
                   } catch (e) {}
               }
@@ -226,7 +266,7 @@ export const useUniverseData = (username) => {
     };
 
     fetchGithubData();
-  }, [username]);
+  }, [target]);
 
   return { ...data, loading, error };
 };
